@@ -3,8 +3,23 @@ import { invoke } from '@tauri-apps/api/core'
 import { open } from '@tauri-apps/plugin-shell'
 import { exit } from '@tauri-apps/plugin-process'
 import DancingButton from 'dancing-button'
+import { groups, main, modLabel, type Shortcut } from './shortcuts'
 
-const tabs = ['Home', 'Option', 'Shortcut', 'Extension', 'Custom', 'Document']
+const tabs = ['Home', 'Shortcut', 'Document']
+
+const KBD = 'inline-flex min-w-[1.6rem] justify-center px-1.5 py-0.5 rounded border border-zinc-600 bg-zinc-800 font-mono text-xs text-zinc-100'
+
+function Keys({ s }: { s: Shortcut }) {
+  return (
+    <span className="flex items-center gap-1 whitespace-nowrap">
+      {s.mods.map(m => <kbd key={m} className={KBD}>{modLabel(m)}</kbd>)}
+      <span className="text-zinc-500">+</span>
+      {s.keys.split(' ').map(k => <kbd key={k} className={KBD}>{k}</kbd>)}
+    </span>
+  )
+}
+
+const idOf = (s: Shortcut) => s.mods.join('+') + ' ' + s.keys
 
 export default function App() {
   const [activeTab, setActiveTab] = useState(0)
@@ -71,84 +86,54 @@ export default function App() {
       </header>
 
       {/* Content */}
-      <main className="flex-1 flex items-center justify-center">
+      <main className="flex-1 flex items-center justify-center overflow-y-auto">
         {activeTab === 0 && (
           <div className="text-center">
             <h1 className="text-4xl font-bold mb-6">Intuiter</h1>
             <svg ref={buttonRef} onClick={handleStart} className="w-[200px] h-[60px] cursor-pointer mx-auto" />
+            <section className="mx-auto mt-10 max-w-4xl text-left">
+              <div className="flex items-baseline justify-between mb-3">
+                <h2 className="text-sm text-zinc-400">Main shortcuts</h2>
+                <button onClick={() => setActiveTab(1)} className="text-sm text-zinc-400 hover:text-white">
+                  All shortcuts
+                </button>
+              </div>
+              <ul className="grid grid-cols-2 gap-x-12 gap-y-2">
+                {main.map(s => (
+                  <li key={idOf(s)} className="grid grid-cols-[11rem_1fr] items-center gap-3">
+                    <Keys s={s} />
+                    <span className="text-sm text-zinc-300">{s.action}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
           </div>
         )}
 
         {activeTab === 1 && (
-          <div className="text-center space-y-4">
-            <label className="flex items-center justify-center gap-3">
-              <input type="checkbox" className="w-4 h-4" />
-              <span>Launch at startup</span>
-            </label>
-            <label className="flex items-center justify-center gap-3">
-              <input type="checkbox" className="w-4 h-4" />
-              <span>Show in menu bar</span>
-            </label>
-            <label className="flex items-center justify-center gap-3">
-              <input type="checkbox" className="w-4 h-4" />
-              <span>Enable notifications</span>
-            </label>
+          <div className="self-start w-full max-w-3xl px-8 py-6 space-y-6">
+            {groups.map(g => (
+              <section key={g.name}>
+                <h2 className="mb-2 text-sm text-zinc-400">
+                  {g.name}
+                  {g.note && <span className="ml-3 text-zinc-500">{g.note}</span>}
+                </h2>
+                <table className="w-full text-left">
+                  <tbody>
+                    {g.items.map(s => (
+                      <tr key={idOf(s)}>
+                        <td className="w-64 py-1 pr-6"><Keys s={s} /></td>
+                        <td className="py-1 text-sm text-zinc-300">{s.action}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            ))}
           </div>
         )}
 
         {activeTab === 2 && (
-          <div className="text-center">
-            <table className="mx-auto text-left">
-              <thead>
-                <tr className="border-b border-zinc-700">
-                  <th className="px-4 py-2">Shortcut</th>
-                  <th className="px-4 py-2">Action</th>
-                </tr>
-              </thead>
-              <tbody className="text-zinc-300">
-                <tr><td className="px-4 py-1">Caps + H</td><td className="px-4 py-1">Left Arrow</td></tr>
-                <tr><td className="px-4 py-1">Caps + J</td><td className="px-4 py-1">Down Arrow</td></tr>
-                <tr><td className="px-4 py-1">Caps + K</td><td className="px-4 py-1">Up Arrow</td></tr>
-                <tr><td className="px-4 py-1">Caps + L</td><td className="px-4 py-1">Right Arrow</td></tr>
-                <tr><td className="px-4 py-1">Caps + U</td><td className="px-4 py-1">Mouse Left</td></tr>
-                <tr><td className="px-4 py-1">Caps + I</td><td className="px-4 py-1">Mouse Down</td></tr>
-                <tr><td className="px-4 py-1">Caps + O</td><td className="px-4 py-1">Mouse Up</td></tr>
-                <tr><td className="px-4 py-1">Caps + P</td><td className="px-4 py-1">Mouse Right</td></tr>
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {activeTab === 3 && (
-          <div className="text-center space-y-2">
-            <div className="p-3 bg-zinc-800 rounded">
-              <div className="font-medium">Text Mode</div>
-              <div className="text-sm text-zinc-400">Caps + T to toggle</div>
-            </div>
-            <div className="p-3 bg-zinc-800 rounded">
-              <div className="font-medium">Mouse Mode</div>
-              <div className="text-sm text-zinc-400">Caps + M to toggle</div>
-            </div>
-            <div className="p-3 bg-zinc-800 rounded">
-              <div className="font-medium">Window Mode</div>
-              <div className="text-sm text-zinc-400">Caps + W to toggle</div>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 4 && (
-          <div className="text-center space-y-3 w-80">
-            {['1','2','3','4','5','6','7','8','9','0'].map((d, i) => (
-              <div key={d} className="flex items-center gap-2">
-                <label className="w-16 text-right text-zinc-400">Cmd+{d}</label>
-                <input type="text" className="flex-1 px-3 py-1 bg-zinc-800 border border-zinc-700 rounded text-sm" />
-              </div>
-            ))}
-            <button className="mt-4 px-6 py-2 bg-blue-600 hover:bg-blue-500 rounded">Save</button>
-          </div>
-        )}
-
-        {activeTab === 5 && (
           <iframe
             src="https://intuiter.vercel.app/en/usages/text.html"
             className="w-full h-full border-none"
